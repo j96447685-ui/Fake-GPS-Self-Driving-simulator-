@@ -1,1 +1,248 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Route Lab — GPS Simulator</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #0b1020;
+      --panel: #121a2d;
+      --panel-2: #18233a;
+      --line: #293650;
+      --text: #edf3ff;
+      --muted: #91a0bb;
+      --mint: #58e0b2;
+      --blue: #70a7ff;
+      --red: #ff7584;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: radial-gradient(ellipse at 75% 0%, #172543 0, var(--bg) 55%);
+      color: var(--text);
+      font: 15px/1.5 system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+    button { font: inherit; }
+    .app { max-width: 1160px; margin: 0 auto; padding: 28px 22px 40px; }
+    header { display: flex; align-items: center; justify-content: space-between; gap: 20px; margin-bottom: 24px; }
+    .brand { display: flex; align-items: center; gap: 12px; }
+    .brand-mark { display: grid; place-items: center; width: 42px; height: 42px; border-radius: 13px; background: #193d43; color: var(--mint); font-size: 22px; }
+    h1 { margin: 0; font-size: 19px; letter-spacing: -.3px; }
+    .subtitle { margin: 2px 0 0; color: var(--muted); font-size: 13px; }
+    .demo-tag { border: 1px solid #38516a; color: #b7c8e5; border-radius: 999px; padding: 6px 11px; font-size: 12px; white-space: nowrap; }
+    .layout { display: grid; grid-template-columns: minmax(0, 1fr) 310px; gap: 18px; }
+    .card { border: 1px solid var(--line); background: rgba(18, 26, 45, .94); border-radius: 17px; overflow: hidden; box-shadow: 0 16px 45px #02061355; }
+    .map-head { display: flex; justify-content: space-between; align-items: center; padding: 17px 19px; border-bottom: 1px solid var(--line); }
+    .map-head strong { font-size: 14px; }
+    .map-head span { color: var(--muted); font-size: 12px; }
+    .map-wrap { position: relative; min-height: 430px; background-color: #111b2c; background-image: linear-gradient(30deg, transparent 48%, #25344b 49%, #25344b 50%, transparent 51%), linear-gradient(145deg, transparent 47%, #202e44 48%, #202e44 49%, transparent 50%); background-size: 190px 160px, 250px 210px; }
+    .map-wrap::before, .map-wrap::after { content: ""; position: absolute; background: #17243a; border: 1px solid #24344e; border-radius: 36px; transform: rotate(-24deg); }
+    .map-wrap::before { width: 130%; height: 42px; left: -12%; top: 42%; }
+    .map-wrap::after { width: 35px; height: 140%; left: 57%; top: -20%; transform: rotate(28deg); }
+    svg { position: relative; display: block; width: 100%; height: 430px; z-index: 1; }
+    .route-halo { fill: none; stroke: #70a7ff33; stroke-width: 15; stroke-linecap: round; stroke-linejoin: round; }
+    .route { fill: none; stroke: var(--blue); stroke-width: 5; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 9 8; }
+    .pin { fill: #0e1728; stroke: var(--mint); stroke-width: 4; }
+    .car { fill: var(--mint); stroke: #0c2430; stroke-width: 3; }
+    .map-label { fill: #d7e3f7; font: 12px system-ui, sans-serif; paint-order: stroke; stroke: #111b2c; stroke-width: 4px; stroke-linejoin: round; }
+    .map-caption { position: absolute; z-index: 2; left: 16px; bottom: 15px; padding: 7px 10px; border-radius: 8px; background: #0b1020d9; color: #b7c8e5; font-size: 11px; }
+    .side { display: flex; flex-direction: column; gap: 15px; }
+    .section { padding: 18px; }
+    .section-title { margin: 0 0 15px; color: var(--muted); text-transform: uppercase; letter-spacing: 1.1px; font-size: 11px; font-weight: 700; }
+    .status-row { display: flex; align-items: center; gap: 10px; margin-bottom: 5px; font-weight: 650; }
+    .dot { width: 9px; height: 9px; border-radius: 50%; background: #8290a8; box-shadow: 0 0 0 4px #8290a822; }
+    .dot.running { background: var(--mint); box-shadow: 0 0 0 4px #58e0b222; }
+    .status-copy { color: var(--muted); font-size: 12px; }
+    .metrics { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 17px; }
+    .metric { padding: 12px; background: var(--panel-2); border-radius: 11px; min-width: 0; }
+    .metric-label { color: var(--muted); font-size: 11px; }
+    .metric-value { margin-top: 4px; font-size: 16px; font-weight: 650; font-variant-numeric: tabular-nums; white-space: nowrap; }
+    .metric-value small { color: var(--muted); font-weight: 500; font-size: 11px; }
+    .buttons { display: grid; gap: 9px; }
+    .btn { border: 0; border-radius: 10px; padding: 11px 14px; font-weight: 700; cursor: pointer; transition: transform .15s, filter .15s; }
+    .btn:hover { filter: brightness(1.08); transform: translateY(-1px); }
+    .btn:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+    .btn-start { color: #06251e; background: var(--mint); }
+    .btn-stop { color: #ffe6e9; background: #562936; border: 1px solid #87424e; }
+    .btn-reset { color: #c5d5ef; background: #202c43; border: 1px solid #34435d; }
+    .btn:disabled { opacity: .48; cursor: not-allowed; transform: none; }
+    .route-name { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+    .route-name strong { font-size: 14px; }
+    .route-name span { color: var(--muted); font-size: 12px; }
+    .notice { margin: 0; padding: 12px 13px; background: #18263a; border-left: 3px solid var(--blue); border-radius: 7px; color: #aebdd4; font-size: 11px; }
+    @media (max-width: 800px) { .layout { grid-template-columns: 1fr; } .side { display: grid; grid-template-columns: 1fr 1fr; } .controls { grid-column: 1 / -1; } }
+    @media (max-width: 540px) { .app { padding: 18px 13px 28px; } header { align-items: flex-start; } .demo-tag { font-size: 10px; } .side { display: flex; } .map-wrap, svg { min-height: 330px; height: 330px; } }
+  </style>
+</head>
+<body>
+  <main class="app">
+    <header>
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">⌖</div>
+        <div><h1>Route Lab</h1><p class="subtitle">Self-driving route simulator</p></div>
+      </div>
+      <span class="demo-tag">SIMULATION ONLY · NO REAL GPS</span>
+    </header>
 
+    <div class="layout">
+      <section class="card" aria-label="Simulated route map">
+        <div class="map-head"><strong>Downtown loop</strong><span>Sample route · 2.4 km</span></div>
+        <div class="map-wrap">
+          <svg id="map" viewBox="0 0 700 430" role="img" aria-label="A simulated route around a map">
+            <path class="route-halo" d="M125 305 C155 235 198 180 272 192 S370 258 423 207 S516 120 574 153 S587 260 516 300 S370 344 300 310 S184 340 125 305" />
+            <path id="route" class="route" d="M125 305 C155 235 198 180 272 192 S370 258 423 207 S516 120 574 153 S587 260 516 300 S370 344 300 310 S184 340 125 305" />
+            <circle class="pin" cx="125" cy="305" r="9" />
+            <text class="map-label" x="94" y="337">START</text>
+            <text class="map-label" x="516" y="128">CHECKPOINT</text>
+            <g id="vehicle" transform="translate(125 305)">
+              <circle class="car" r="11" />
+              <path d="M-4 -5 L6 0 L-4 5 Z" fill="#0c2430" />
+            </g>
+          </svg>
+          <div class="map-caption">Illustrative map — route and coordinates are generated locally</div>
+        </div>
+      </section>
+
+      <aside class="side">
+        <section class="card section" aria-live="polite">
+          <h2 class="section-title">Vehicle status</h2>
+          <div class="status-row"><span id="statusDot" class="dot"></span><span id="status">Ready to start</span></div>
+          <div id="statusCopy" class="status-copy">Self-driving is paused.</div>
+          <div class="metrics">
+            <div class="metric"><div class="metric-label">SIMULATED SPEED</div><div class="metric-value"><span id="speed">0</span> <small>km/h</small></div></div>
+            <div class="metric"><div class="metric-label">ROUTE PROGRESS</div><div class="metric-value"><span id="progress">0</span><small>%</small></div></div>
+            <div class="metric"><div class="metric-label">LATITUDE</div><div class="metric-value" id="lat">37.774900</div></div>
+            <div class="metric"><div class="metric-label">LONGITUDE</div><div class="metric-value" id="lng">-122.419400</div></div>
+          </div>
+        </section>
+
+        <section class="card section controls">
+          <h2 class="section-title">Controls</h2>
+          <div class="buttons">
+            <button id="startBtn" class="btn btn-start" type="button">▶ Start self-driving</button>
+            <button id="stopBtn" class="btn btn-stop" type="button" disabled>■ Stop</button>
+            <button id="resetBtn" class="btn btn-reset" type="button">↺ Reset simulation</button>
+          </div>
+        </section>
+
+        <section class="card section">
+          <h2 class="section-title">Selected route</h2>
+          <div class="route-name"><strong>Downtown loop</strong><span>2.4 km · ~4 min</span></div>
+        </section>
+        <p class="notice">This is a visual demo. It does not access device location, control a vehicle, or transmit GPS data. Coordinates shown are fictional sample values.</p>
+      </aside>
+    </div>
+  </main>
+
+  <script>
+    (() => {
+      const route = document.getElementById('route');
+      const vehicle = document.getElementById('vehicle');
+      const routeLength = route.getTotalLength();
+      const startBtn = document.getElementById('startBtn');
+      const stopBtn = document.getElementById('stopBtn');
+      const resetBtn = document.getElementById('resetBtn');
+      const status = document.getElementById('status');
+      const statusCopy = document.getElementById('statusCopy');
+      const statusDot = document.getElementById('statusDot');
+      const speedOutput = document.getElementById('speed');
+      const progressOutput = document.getElementById('progress');
+      const latOutput = document.getElementById('lat');
+      const lngOutput = document.getElementById('lng');
+
+      // Fictional waypoints used only to animate the on-page demonstration.
+      const waypoints = [
+        [37.774900, -122.419400], [37.775700, -122.418200],
+        [37.776100, -122.416900], [37.775400, -122.415800],
+        [37.774200, -122.416100], [37.773800, -122.417500],
+        [37.774300, -122.418700], [37.774900, -122.419400]
+      ];
+      let running = false;
+      let progress = 0;
+      let previousTime = 0;
+      let frameId = null;
+      const duration = 45000;
+
+      function interpolateCoordinate(value, index) {
+        const scaled = value * (waypoints.length - 1);
+        const segment = Math.min(Math.floor(scaled), waypoints.length - 2);
+        const fraction = Math.min(scaled - segment, 1);
+        return waypoints[segment][index] + (waypoints[segment + 1][index] - waypoints[segment][index]) * fraction;
+      }
+
+      function render() {
+        const point = route.getPointAtLength(progress * routeLength);
+        const next = route.getPointAtLength(Math.min(progress * routeLength + 2, routeLength));
+        const angle = Math.atan2(next.y - point.y, next.x - point.x) * 180 / Math.PI;
+        vehicle.setAttribute('transform', `translate(${point.x} ${point.y}) rotate(${angle})`);
+        progressOutput.textContent = Math.round(progress * 100);
+        latOutput.textContent = interpolateCoordinate(progress, 0).toFixed(6);
+        lngOutput.textContent = interpolateCoordinate(progress, 1).toFixed(6);
+        speedOutput.textContent = running ? '32' : '0';
+      }
+
+      function tick(timestamp) {
+        if (!running) return;
+        if (!previousTime) previousTime = timestamp;
+        progress += (timestamp - previousTime) / duration;
+        previousTime = timestamp;
+        if (progress >= 1) {
+          progress = 1;
+          running = false;
+          status.textContent = 'Route complete';
+          statusCopy.textContent = 'The simulated vehicle reached the destination.';
+          statusDot.classList.remove('running');
+          startBtn.disabled = false;
+          stopBtn.disabled = true;
+          speedOutput.textContent = '0';
+          render();
+          return;
+        }
+        render();
+        frameId = requestAnimationFrame(tick);
+      }
+
+      startBtn.addEventListener('click', () => {
+        if (progress >= 1) progress = 0;
+        running = true;
+        previousTime = 0;
+        status.textContent = 'Self-driving active';
+        statusCopy.textContent = 'Following the sample route…';
+        statusDot.classList.add('running');
+        startBtn.disabled = true;
+        stopBtn.disabled = false;
+        frameId = requestAnimationFrame(tick);
+      });
+
+      stopBtn.addEventListener('click', () => {
+        running = false;
+        cancelAnimationFrame(frameId);
+        status.textContent = 'Stopped';
+        statusCopy.textContent = 'Simulation paused at the current position.';
+        statusDot.classList.remove('running');
+        startBtn.disabled = false;
+        stopBtn.disabled = true;
+        render();
+      });
+
+      resetBtn.addEventListener('click', () => {
+        running = false;
+        cancelAnimationFrame(frameId);
+        progress = 0;
+        previousTime = 0;
+        status.textContent = 'Ready to start';
+        statusCopy.textContent = 'Self-driving is paused.';
+        statusDot.classList.remove('running');
+        startBtn.disabled = false;
+        stopBtn.disabled = true;
+        render();
+      });
+
+      render();
+    })();
+  </script>
+</body>
+</html>
