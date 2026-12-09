@@ -1,1 +1,40 @@
+# Test-only route fixture for an iOS Simulator driving app.
+# Feed these coordinates into the app's mock-location provider; this does not
+# configure system-wide GPS spoofing or modify a physical device.
+version: 1
+platform: ios_simulator
+mode: mock_location
+units:
+  distance: meters
+  speed: meters_per_second
 
+route:
+  id: sample-city-loop
+  name: Sample city loop
+  loop: false
+  waypoints:
+    - latitude: 37.334900
+      longitude: -122.009020
+      speed: 0.0
+      pause_seconds: 2
+    - latitude: 37.335200
+      longitude: -122.008500
+      speed: 4.0
+    - latitude: 37.335650
+      longitude: -122.007900
+      speed: 6.0
+    - latitude: 37.336100
+      longitude: -122.008300
+      speed: 0.0
+      pause_seconds: 3
+
+simulation:
+  tick_interval_ms: 1000
+  interpolate_between_waypoints: true
+  heading_from_motion: true
+  accuracy_meters: 5
+
+assertions:
+  reject_invalid_coordinates: true
+  require_nonnegative_speed: true
+  max_speed_meters_per_second: 15
